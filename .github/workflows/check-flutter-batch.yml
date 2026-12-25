@@ -35,6 +35,13 @@ jobs:
         run: |
           flutter test --reporter expanded test/features/venue_discovery test/features/solana_escrow > /tmp/test.txt 2>&1 || true
           { echo '## tests (branch)'; echo '```'; grep -E "\[E\]|Expected:|Actual:|Which:|Error|Exception|error:|Some tests failed|All tests passed|: [0-9]+ tests" /tmp/test.txt | head -120; tail -5 /tmp/test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Our test files one at a time
+        if: always()
+        run: |
+          for f in test/features/venue_discovery/venue_viewport_test.dart test/features/venue_discovery/venue_amenity_filter_controller_test.dart test/features/solana_escrow/solana_escrow_progress_view_test.dart; do
+            flutter test --reporter expanded "$f" > /tmp/one.txt 2>&1 || true
+            { echo "## $f"; echo '```'; grep -E "\[E\]|Error|Expected:|Actual:" /tmp/one.txt | head -30; tail -2 /tmp/one.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Same tests on untouched main (6f89aa5)
         if: always()
         run: |
