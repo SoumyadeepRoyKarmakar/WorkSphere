@@ -1,0 +1,28 @@
+name: check-flutter-batch
+on:
+  push:
+    branches: ['check/**']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter --version && flutter pub get
+      - name: Formatting diff (changed files)
+        run: |
+          FILES="lib/features/venue_discovery/domain/venue_viewport.dart lib/features/venue_discovery/presentation/venue_map_view.dart test/features/venue_discovery/venue_viewport_test.dart lib/features/solana_escrow/presentation/solana_escrow_progress_view.dart test/features/solana_escrow/solana_escrow_progress_view_test.dart lib/features/venue_discovery/presentation/venue_amenity_filter_controller.dart lib/features/venue_discovery/presentation/venue_discovery_screen.dart test/features/venue_discovery/venue_amenity_filter_controller_test.dart"
+          dart format $FILES
+          git --no-pager diff --exit-code || echo "::warning::formatting changes shown above"
+      - name: Analyze changed areas
+        if: always()
+        run: flutter analyze --fatal-infos lib/features/venue_discovery lib/features/solana_escrow test/features/venue_discovery test/features/solana_escrow
+      - name: Tests
+        if: always()
+        run: flutter test test/features/venue_discovery test/features/solana_escrow
